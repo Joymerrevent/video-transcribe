@@ -533,7 +533,7 @@ def build_markdown(info: dict, lines: list[str]) -> str:
     }
     # Only keys with a value are written; OKF reads a null value as an absent key (§11.2).
     fields = {k: v for k, v in {**okf, **extra}.items() if v}
-    # JSON strings, arrays, and null are valid YAML, so json.dumps quotes values safely.
+    # JSON strings, arrays, and objects are valid YAML, so json.dumps quotes values safely.
     out = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in fields.items()]
     out += ["---", "", f"# {title}", ""]
     chapters = list(info.get("chapters") or [])
