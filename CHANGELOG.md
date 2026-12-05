@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog][keepachangelog], and this project foll
 
 ## [Unreleased]
 
+### Changed
+
+- The `--save` frontmatter writes only keys that have a value, OKF keys included. `verified`, `sources`, `stale_after`, and `superseded_by` are left out, and so is `status`, which OKF reads as `stable` when it is absent. Readers that follow OKF get the same result as before, because OKF treats a `null` value as an absent key. Files saved by 0.3.0 and 0.4.0 keep their `null` keys and `status: "stable"`.
+
 ## [0.4.0] - 2026-11-27
 
 ### Changed

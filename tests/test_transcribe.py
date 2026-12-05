@@ -170,15 +170,17 @@ class BuildMarkdownTest(unittest.TestCase):
         for key in fields.keys() - okf:
             self.assertTrue(key.startswith("x-video-transcribe-"), key)
 
-    OKF_KEYS = ["type", "title", "description", "resource", "tags", "generated",
-                "verified", "sources", "status", "stale_after", "superseded_by"]
+    # The OKF keys build_markdown writes, in order, when every one has a value.
+    OKF_KEYS = ["type", "title", "description", "resource", "tags", "generated"]
 
-    def test_okf_keys_are_always_written_with_null_for_no_value(self):
-        fields = frontmatter(transcribe.build_markdown({"title": "x.mp3", "method": "whisper"}, []))
-        self.assertEqual(list(fields), self.OKF_KEYS + ["x-video-transcribe-method"])
-        for key in ("resource", "verified", "sources", "stale_after", "superseded_by"):
-            self.assertIsNone(fields[key], key)
-        self.assertEqual(fields["status"], "stable")  # OKF's default when status is absent
+    def test_keys_without_value_are_left_out(self):
+        # No URL or path, so no resource. verified, sources, stale_after, superseded_by, and
+        # status are never written: OKF reads an absent status as "stable" (§5.4).
+        md = transcribe.build_markdown({"title": "x.mp3", "method": "whisper"}, [])
+        fields = frontmatter(md)
+        self.assertEqual(list(fields), ["type", "title", "description", "tags", "generated",
+                                        "x-video-transcribe-method"])
+        self.assertNotIn("null", md)
 
     def test_extension_keys_follow_okf_keys(self):
         info = {"source": "https://example.com/v", "title": "t", "uploader": "me",

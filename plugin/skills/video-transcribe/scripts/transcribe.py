@@ -512,8 +512,9 @@ def build_markdown(info: dict, lines: list[str]) -> str:
     if re.fullmatch(r"\d{8}", date):
         date = f"{date[:4]}-{date[4:6]}-{date[6:]}"
     now = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    # OKF keys that apply to any type are always written, null where there is no value,
-    # so a reader that expects every key finds them. "stable" is OKF's default status.
+    # The OKF keys this script has values for. Keys it has no value for, such as verified,
+    # sources, stale_after, and superseded_by, are left out, as is status: OKF reads an
+    # absent status as "stable" (§5.4).
     okf = {
         "type": "Reference",
         "title": title,
@@ -521,14 +522,8 @@ def build_markdown(info: dict, lines: list[str]) -> str:
         "resource": resource_uri(info),
         "tags": ["transcript"],
         "generated": {"by": f"video-transcribe/{VERSION}", "at": now},
-        "verified": None,
-        "sources": None,
-        "status": "stable",
-        "stale_after": None,
-        "superseded_by": None,
     }
-    # Keys outside OKF get the x-<producer>- prefix, which OKF never uses for its own keys,
-    # and are written only when there is a value.
+    # Keys outside OKF get the x-<producer>- prefix, which OKF never uses for its own keys.
     extra = {
         "x-video-transcribe-uploader": info.get("uploader"),
         "x-video-transcribe-duration": info.get("duration"),
@@ -536,8 +531,9 @@ def build_markdown(info: dict, lines: list[str]) -> str:
         "x-video-transcribe-method": info.get("method"),
         "x-video-transcribe-language": info.get("language"),
     }
-    fields = {**okf, **{k: v for k, v in extra.items() if v}}
-    # JSON strings, arrays, and null are valid YAML, so json.dumps quotes values safely.
+    # Only keys with a value are written; OKF reads a null value as an absent key (§11.2).
+    fields = {k: v for k, v in {**okf, **extra}.items() if v}
+    # JSON strings, arrays, and objects are valid YAML, so json.dumps quotes values safely.
     out = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in fields.items()]
     out += ["---", "", f"# {title}", ""]
     chapters = list(info.get("chapters") or [])
